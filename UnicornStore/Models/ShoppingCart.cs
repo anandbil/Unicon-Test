@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 
 namespace UnicornStore.Models
 {
@@ -18,7 +17,7 @@ namespace UnicornStore.Models
             _shoppingCartId = id;
         }
 
-        public static ShoppingCart GetCart(UnicornStoreContext db, HttpContext context) 
+        public static ShoppingCart GetCart(UnicornStoreContext db, HttpContext context)
             => GetCart(db, GetCartId(context));
 
         public static ShoppingCart GetCart(UnicornStoreContext db, string cartId)
@@ -38,16 +37,16 @@ namespace UnicornStore.Models
                 {
                     BlessingId = blessing.BlessingId,
                     CartId = _shoppingCartId,
-                    Count = 1,
                     DateCreated = DateTime.Now
                 };
+                cartItem.SetCount(1);
 
                 _dbContext.CartItems.Add(cartItem);
             }
             else
             {
                 // If the item does exist in the cart, then add one to the quantity
-                cartItem.Count++;
+                cartItem.SetCount(cartItem.Count() + 1);
             }
         }
 
@@ -62,10 +61,10 @@ namespace UnicornStore.Models
 
             if (cartItem != null)
             {
-                if (cartItem.Count > 1)
+                if (cartItem.Count() > 1)
                 {
-                    cartItem.Count--;
-                    itemCount = cartItem.Count;
+                    cartItem.SetCount(cartItem.Count() - 1);
+                    itemCount = cartItem.Count();
                 }
                 else
                 {
@@ -94,7 +93,7 @@ namespace UnicornStore.Models
                 .Include(c => c.Blessing)
                 .ToListAsync();
         }
-        
+
         public Task<List<string>> GetCartBlessingTitles()
         {
             return _dbContext
@@ -117,7 +116,7 @@ namespace UnicornStore.Models
 
         public Task<decimal> GetTotal()
         {
-            // Multiply blessing price by count of that blessing to get 
+            // Multiply blessing price by count of that blessing to get
             // the current price for each of those blessings in the cart
             // sum all blessing price totals to get the cart total
 
@@ -171,7 +170,7 @@ namespace UnicornStore.Models
 
             if (cartId == null)
             {
-                //A GUID to hold the cartId. 
+                //A GUID to hold the cartId.
                 cartId = Guid.NewGuid().ToString();
 
                 // Send cart Id as a cookie to the client.
